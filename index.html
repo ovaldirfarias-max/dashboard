@@ -168,7 +168,7 @@ body{background:#0a0f1e;color:#e0e8ff;font-family:'Segoe UI',Arial,sans-serif;mi
 // ════════════════════════════════════════════════════════════
 // CONFIGURAÇÃO — troque pela URL do seu Apps Script
 // ════════════════════════════════════════════════════════════
-const API_URL = 'API_URL_AQUI';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyzYTTi5WgpyJnvxuRHSRfsWyj_fbmAyIvYYdxVmOGAgd2bpWNRjeMcqKtcQtdIbck3Og/exec';
 // ════════════════════════════════════════════════════════════
 
 const fmt = v => 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:0, maximumFractionDigits:0});
@@ -191,7 +191,7 @@ async function loadData() {
   } catch(e) {
     document.getElementById('status-txt').textContent = 'Erro ao carregar dados';
     document.querySelector('.status-dot').style.background = '#ff3b5c';
-    if (API_URL === 'API_URL_AQUI') {
+    if (API_URL === 'https://script.google.com/macros/s/AKfycbyzYTTi5WgpyJnvxuRHSRfsWyj_fbmAyIvYYdxVmOGAgd2bpWNRjeMcqKtcQtdIbck3Og/exec') {
       renderDemo();
     } else {
       document.querySelector('.root').innerHTML += '<div class="error-box">Erro ao conectar com a planilha.<br>Verifique se a URL do Apps Script está correta e se o acesso está como "Qualquer pessoa".<br><br><small>' + e.message + '</small></div>';
