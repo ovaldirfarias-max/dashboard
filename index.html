@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard AfterPay · Nutraceuticos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0f1e;color:#e0e8ff;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh}
+.root{padding:16px;max-width:1400px;margin:0 auto}
+
+.header{background:linear-gradient(135deg,#0d1f4a,#0a3080,#0d1f4a);border:1px solid #1e3a7a;border-radius:12px;padding:18px 24px;margin-bottom:14px;text-align:center}
+.header-badge{display:inline-block;background:rgba(0,120,255,0.2);border:1px solid rgba(0,120,255,0.4);color:#60a5fa;font-size:10px;font-weight:700;padding:3px 12px;border-radius:20px;letter-spacing:.1em;margin-bottom:8px}
+.header-title{font-size:22px;font-weight:700;color:#fff}
+.header-sub{font-size:12px;color:#7ba3d8;margin-top:4px}
+.header-date{font-size:11px;color:#4a7abf;margin-top:6px}
+
+.period-row{display:flex;gap:6px;margin-bottom:14px;justify-content:flex-end;align-items:center}
+.pbtn{background:#0d1a36;border:1px solid #1a3060;color:#4a6a9a;font-size:11px;padding:5px 14px;border-radius:20px;cursor:pointer}
+.pbtn.active{background:rgba(29,106,255,0.2);border-color:#1d6aff;color:#60a5fa}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#00c896;display:inline-block;margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-txt{font-size:11px;color:#4a6a9a}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:#0d1a36;border:1px solid #1a3060;border-radius:10px;padding:14px 14px 12px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:10px 10px 0 0}
+.kpi.blue::after{background:linear-gradient(90deg,#1d6aff,#00c6ff)}
+.kpi.green::after{background:linear-gradient(90deg,#00c896,#00ff9d)}
+.kpi.orange::after{background:linear-gradient(90deg,#ff8c00,#ffcd00)}
+.kpi.purple::after{background:linear-gradient(90deg,#8b5cf6,#c084fc)}
+.kpi.red::after{background:linear-gradient(90deg,#ff3b5c,#ff6b35)}
+.kpi-label{font-size:10px;color:#5a80b8;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+.kpi-val{font-size:20px;font-weight:700;color:#fff;line-height:1}
+.kpi-sub{font-size:10px;color:#4a6a9a;margin-top:5px}
+.kpi-sub b{color:#60a5fa}
+
+.section{background:#0d1a36;border:1px solid #1a3060;border-radius:10px;padding:16px;margin-bottom:14px}
+.section-header{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.section-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.section-title{font-size:12px;font-weight:700;color:#94b4e8;letter-spacing:.05em;text-transform:uppercase}
+
+.funnel-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.funnel-label{font-size:11px;color:#4a6a9a;width:130px;flex-shrink:0}
+.funnel-bar-outer{flex:1;background:#0a1428;border-radius:4px;overflow:hidden;height:34px}
+.funnel-bar-inner{height:100%;display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:700;color:#fff;border-radius:4px}
+.funnel-count{font-size:11px;color:#60a5fa;width:40px;text-align:right;flex-shrink:0}
+
+.pills-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}
+.pill{background:#0a1428;border-radius:8px;padding:10px 8px;text-align:center;border:1px solid}
+.pill-label{font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}
+.pill-val{font-size:20px;font-weight:700;line-height:1}
+.pill-pct{font-size:10px;margin-top:3px;opacity:.7}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+
+.seller-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #141f38}
+.seller-item:last-child{border-bottom:none}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.seller-body{flex:1;min-width:0}
+.seller-name{font-size:13px;font-weight:600;color:#d0e0ff}
+.seller-meta{font-size:10px;color:#4a6a9a;margin-top:1px}
+.seller-bar-wrap{height:4px;background:#0a1428;border-radius:2px;margin-top:6px}
+.seller-bar-fill{height:4px;border-radius:2px}
+.seller-right{text-align:right;flex-shrink:0}
+.seller-val{font-size:13px;font-weight:700;color:#fff}
+.seller-pct{font-size:10px;margin-top:2px}
+
+.prod-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #141f38}
+.prod-item:last-child{border-bottom:none}
+.prod-rank{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.prod-body{flex:1;min-width:0}
+.prod-name{font-size:12px;font-weight:600;color:#d0e0ff}
+.prod-meta{font-size:10px;color:#4a6a9a;margin-top:1px}
+.prod-bar-wrap{height:3px;background:#0a1428;border-radius:2px;margin-top:5px}
+.prod-bar-fill{height:3px;border-radius:2px;background:linear-gradient(90deg,#1d6aff,#00c6ff)}
+.prod-right{text-align:right;flex-shrink:0}
+.prod-val{font-size:12px;font-weight:700;color:#fff}
+.prod-units{font-size:10px;color:#4a6a9a;margin-top:2px}
+
+.pa-table{width:100%;border-collapse:collapse;font-size:11px}
+.pa-table th{color:#4a6a9a;font-weight:700;padding:6px 8px;text-align:left;border-bottom:1px solid #141f38;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.pa-table td{padding:8px;border-bottom:1px solid #0d1428;color:#b0c8f0;vertical-align:middle}
+.pa-table tr:last-child td{border-bottom:none}
+.stag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:.05em}
+.st-ok{background:rgba(0,200,150,.15);color:#00c896;border:1px solid rgba(0,200,150,.3)}
+.st-late{background:rgba(255,59,92,.15);color:#ff3b5c;border:1px solid rgba(255,59,92,.3)}
+.st-today{background:rgba(255,140,0,.15);color:#ffaa00;border:1px solid rgba(255,140,0,.3)}
+.st-sched{background:rgba(100,130,255,.15);color:#6482ff;border:1px solid rgba(100,130,255,.3)}
+
+.chart-wrap{position:relative;width:100%;height:200px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:11px;color:#4a6a9a}
+.ld{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px}
+
+.error-box{background:#1a0a0a;border:1px solid #4a1020;border-radius:10px;padding:20px;text-align:center;color:#ff6b6b;font-size:13px}
+
+@media(max-width:768px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .two-col{grid-template-columns:1fr}
+  .pills-row{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:480px){
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .pills-row{grid-template-columns:repeat(2,1fr)}
+  .funnel-label{width:90px;font-size:10px}
+}
+</style>
+</head>
+<body>
+<div class="root">
+
+<div class="header">
+  <div class="header-badge">AFTERPAY LIVE</div>
+  <div class="header-title">Dashboard Operacional</div>
+  <div class="header-sub">Nutraceuticos · WhatsApp · PayAfter</div>
+  <div class="header-date" id="hdate"></div>
+</div>
+
+<div class="period-row">
+  <span class="status-dot"></span><span class="status-txt" id="status-txt">Conectando...</span>
+  <button class="pbtn" onclick="setPeriod('dia',this)">Hoje</button>
+  <button class="pbtn active" onclick="setPeriod('mes',this)">Mês</button>
+  <button class="pbtn" onclick="setPeriod('acum',this)">Acumulado</button>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi blue"><div class="kpi-label">Fat. Agendado</div><div class="kpi-val" id="k-agend">—</div><div class="kpi-sub"><b id="k-agend-n">—</b> pedidos</div></div>
+  <div class="kpi green"><div class="kpi-label">Fat. Recebido</div><div class="kpi-val" id="k-recv">—</div><div class="kpi-sub"><b id="k-recv-p">—</b> recebido</div></div>
+  <div class="kpi orange"><div class="kpi-label">Gasto Tráfego</div><div class="kpi-val" id="k-traf">—</div><div class="kpi-sub">ROI <b id="k-roi">—</b></div></div>
+  <div class="kpi purple"><div class="kpi-label">Leads</div><div class="kpi-val" id="k-leads">—</div><div class="kpi-sub">CPL <b id="k-cpl">—</b></div></div>
+  <div class="kpi red"><div class="kpi-label">Inadimplência</div><div class="kpi-val" id="k-inadi">—</div><div class="kpi-sub"><b id="k-inadi-v">—</b> em risco</div></div>
+</div>
+
+<div class="section">
+  <div class="section-header"><div class="section-dot" style="background:#1d6aff"></div><div class="section-title">Funil de Conversão · WhatsApp</div></div>
+  <div id="funnel"></div>
+  <div class="pills-row" id="pills"></div>
+</div>
+
+<div class="two-col">
+  <div class="section">
+    <div class="section-header"><div class="section-dot" style="background:#8b5cf6"></div><div class="section-title">Vendedores · Metas do Mês</div></div>
+    <div id="sellers"></div>
+  </div>
+  <div class="section">
+    <div class="section-header"><div class="section-dot" style="background:#00c896"></div><div class="section-title">Produtos Mais Vendidos</div></div>
+    <div id="products"></div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="section">
+    <div class="section-header"><div class="section-dot" style="background:#ffaa00"></div><div class="section-title">PayAfter · Pedidos em Aberto</div></div>
+    <table class="pa-table"><thead><tr><th>Cliente</th><th>Produto</th><th>Valor</th><th>Venc.</th><th>Status</th></tr></thead>
+    <tbody id="pa-body"></tbody></table>
+  </div>
+  <div class="section">
+    <div class="section-header"><div class="section-dot" style="background:#1d6aff"></div><div class="section-title">Faturamento × Recebimentos</div></div>
+    <div class="legend"><span><span class="ld" style="background:#1d6aff"></span>Agendado</span><span><span class="ld" style="background:#00c896"></span>Recebido</span></div>
+    <div class="chart-wrap"><canvas id="chartMain"></canvas></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONFIGURAÇÃO — troque pela URL do seu Apps Script
+// ════════════════════════════════════════════════════════════
+const API_URL = 'API_URL_AQUI';
+// ════════════════════════════════════════════════════════════
+
+const fmt = v => 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:0, maximumFractionDigits:0});
+const pct = v => (Number(v)*100).toFixed(1) + '%';
+let allData = null;
+let currentPeriod = 'mes';
+let chartInst = null;
+
+document.getElementById('hdate').textContent = 'Atualizado: ' + new Date().toLocaleDateString('pt-BR') + ' às ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+async function loadData() {
+  document.getElementById('status-txt').textContent = 'Carregando...';
+  try {
+    const res = await fetch(API_URL + (API_URL.includes('?') ? '&' : '?') + 't=' + Date.now());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    allData = await res.json();
+    document.getElementById('status-txt').textContent = 'Dados atualizados';
+    document.querySelector('.status-dot').style.background = '#00c896';
+    renderAll();
+  } catch(e) {
+    document.getElementById('status-txt').textContent = 'Erro ao carregar dados';
+    document.querySelector('.status-dot').style.background = '#ff3b5c';
+    if (API_URL === 'API_URL_AQUI') {
+      renderDemo();
+    } else {
+      document.querySelector('.root').innerHTML += '<div class="error-box">Erro ao conectar com a planilha.<br>Verifique se a URL do Apps Script está correta e se o acesso está como "Qualquer pessoa".<br><br><small>' + e.message + '</small></div>';
+    }
+  }
+}
+
+// ── dados de demonstração (usados enquanto API não está configurada) ──
+function renderDemo() {
+  document.getElementById('status-txt').textContent = 'Modo demonstração';
+  document.querySelector('.status-dot').style.background = '#ffaa00';
+
+  setKPIs({agend:23290,agendN:67,recv:15871,recvP:0.681,traf:7628,roi:3.1,leads:1186,cpl:6.43,inadi:0.083,inadiV:1940});
+
+  renderFunnel([
+    {label:'Leads',count:1186,pct:100,color:'#1d6aff'},
+    {label:'Abordagens',count:67,pct:5.6,color:'#00c896'},
+    {label:'Entregas',count:52,pct:4.4,color:'#8b5cf6'},
+    {label:'Pagamentos',count:43,pct:3.6,color:'#ffaa00'},
+  ]);
+  renderPills([
+    {label:'Em Trânsito',val:'15',pct:'',color:'#60a5fa',border:'#1a3060'},
+    {label:'Ag. Semana',val:'2',pct:'3,0%',color:'#60a5fa',border:'#1a3060'},
+    {label:'Em Cobrança',val:'3',pct:'4,5%',color:'#ffaa00',border:'#664400'},
+    {label:'Atrasado',val:'1',pct:'1,49%',color:'#ff8c00',border:'#664400'},
+    {label:'Frustrado',val:'3',pct:'4,48%',color:'#ff3b5c',border:'#4a1020'},
+    {label:'Inadimpl.',val:'8,3%',pct:'R$ 1.940',color:'#ff3b5c',border:'#4a1020'},
+  ]);
+  renderSellers([
+    {name:'Você (Gestor)',init:'VC',sales:9840,meta:14000,orders:28,color:'#1d6aff',bg:'rgba(29,106,255,.15)',comm:590},
+    {name:'Ana Lima',init:'AL',sales:7600,meta:12000,orders:22,color:'#00c896',bg:'rgba(0,200,150,.15)',comm:456},
+    {name:'Rafael S.',init:'RS',sales:5850,meta:10000,orders:17,color:'#8b5cf6',bg:'rgba(139,92,246,.15)',comm:351},
+  ]);
+  renderProducts([
+    {name:'Colágeno Skin Pro',units:48,rev:7632,rank:1},
+    {name:'Ômega-3 Ultra',units:35,rev:3850,rank:2},
+    {name:'Magnésio B6',units:29,rev:2030,rank:3},
+    {name:'Vitamina D3+K2',units:22,rev:1760,rank:4},
+    {name:'Ashwagandha 600',units:18,rev:2160,rank:5},
+  ]);
+  renderPayafter([
+    {cli:'Maria Santos',prod:'Colágeno Skin',val:'R$ 159',venc:'05/04',st:'Atrasado',cls:'st-late'},
+    {cli:'João Alves',prod:'Ômega-3 Ultra',val:'R$ 110',venc:'08/04',st:'Hoje',cls:'st-today'},
+    {cli:'Carla Dias',prod:'Magnésio B6',val:'R$ 70',venc:'10/04',st:'Em dia',cls:'st-ok'},
+    {cli:'Pedro Lima',prod:'Vitamina D3',val:'R$ 80',venc:'12/04',st:'Em dia',cls:'st-ok'},
+    {cli:'Bruna Faria',prod:'Ashwagandha',val:'R$ 120',venc:'15/04',st:'Agendado',cls:'st-sched'},
+  ]);
+  renderChart(
+    ['Nov','Dez','Jan','Fev','Mar','Abr'],
+    [18400,21000,19800,22600,20900,23290],
+    [12100,14200,13400,15800,14200,15871]
+  );
+}
+
+// ── renderização com dados reais ──────────────────────────────────────────
+function renderAll() {
+  if (!allData) return;
+  const pedidos = allData.pedidos || [];
+  const vendedores = allData.vendedores || [];
+  const produtos = allData.produtos || [];
+  const trafego = allData.trafego || [];
+
+  const totalAgend = pedidos.reduce((s,p) => s + (parseFloat(p['Valor Total (R$)'])||0), 0);
+  const totalRecv  = pedidos.filter(p => (p['Status Pagamento']||'').toString().toLowerCase() === 'pago')
+                             .reduce((s,p) => s + (parseFloat(p['Valor Total (R$)'])||0), 0);
+  const totalAtraso= pedidos.filter(p => (p['Status Pagamento']||'').toString().toLowerCase() === 'atrasado')
+                             .reduce((s,p) => s + (parseFloat(p['Valor Total (R$)'])||0), 0);
+  const totalTraf  = trafego.reduce((s,t) => s + (parseFloat(t['Investimento (R$)'])||0), 0);
+  const totalLeads = trafego.reduce((s,t) => s + (parseFloat(t['Leads'])||0), 0);
+  const roi        = totalTraf > 0 ? totalAgend / totalTraf : 0;
+  const cpl        = totalLeads > 0 ? totalTraf / totalLeads : 0;
+  const inadi      = totalAgend > 0 ? totalAtraso / totalAgend : 0;
+
+  setKPIs({agend:totalAgend, agendN:pedidos.length, recv:totalRecv,
+    recvP: totalAgend>0 ? totalRecv/totalAgend : 0,
+    traf:totalTraf, roi, leads:totalLeads, cpl, inadi, inadiV:totalAtraso});
+
+  // Funil
+  const abord   = pedidos.filter(p => p['Status Entrega'] && p['Status Entrega'].toString().trim() !== '').length;
+  const entregue= pedidos.filter(p => (p['Status Entrega']||'').toString().toLowerCase() === 'entregue').length;
+  const pago    = pedidos.filter(p => (p['Status Pagamento']||'').toString().toLowerCase() === 'pago').length;
+  renderFunnel([
+    {label:'Leads',count:totalLeads||0,pct:100,color:'#1d6aff'},
+    {label:'Abordagens',count:abord,pct:totalLeads>0?(abord/totalLeads*100).toFixed(1):0,color:'#00c896'},
+    {label:'Entregas',count:entregue,pct:totalLeads>0?(entregue/totalLeads*100).toFixed(1):0,color:'#8b5cf6'},
+    {label:'Pagamentos',count:pago,pct:totalLeads>0?(pago/totalLeads*100).toFixed(1):0,color:'#ffaa00'},
+  ]);
+
+  // Pills
+  const emTransito = pedidos.filter(p => (p['Status Entrega']||'').toString().toLowerCase() === 'em trânsito').length;
+  const agendado   = pedidos.filter(p => (p['Status Entrega']||'').toString().toLowerCase() === 'agendado').length;
+  const emCobr     = pedidos.filter(p => (p['Status Pagamento']||'').toString().toLowerCase() === 'a pagar').length;
+  const atrasado   = pedidos.filter(p => (p['Status Pagamento']||'').toString().toLowerCase() === 'atrasado').length;
+  renderPills([
+    {label:'Em Trânsito',val:emTransito,pct:'',color:'#60a5fa',border:'#1a3060'},
+    {label:'Ag. Semana',val:agendado,pct:'',color:'#60a5fa',border:'#1a3060'},
+    {label:'Em Cobrança',val:emCobr,pct:'',color:'#ffaa00',border:'#664400'},
+    {label:'Atrasado',val:atrasado,pct:'',color:'#ff8c00',border:'#664400'},
+    {label:'Inadimpl. R$',val:totalAtraso>0?fmt(totalAtraso):'0',pct:(inadi*100).toFixed(1)+'%',color:'#ff3b5c',border:'#4a1020'},
+    {label:'ROI Tráfego',val:roi.toFixed(1)+'x',pct:'',color:'#00c896',border:'#0f3020'},
+  ]);
+
+  // Vendedores
+  const sellersRender = vendedores.map((v,i) => {
+    const colors = ['#1d6aff','#00c896','#8b5cf6','#ffaa00'];
+    const bgs    = ['rgba(29,106,255,.15)','rgba(0,200,150,.15)','rgba(139,92,246,.15)','rgba(255,170,0,.15)'];
+    return {
+      name:  v['Nome'] || v['nome'] || 'Vendedor',
+      init:  (v['Nome']||'V').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(),
+      sales: parseFloat(v['Vendido (R$)'])||0,
+      meta:  parseFloat(v['Meta Mensal (R$)'])||1,
+      orders:parseInt(v['Pedidos'])||0,
+      comm:  parseFloat(v['Comissão (R$)'])||0,
+      color: colors[i%colors.length],
+      bg:    bgs[i%bgs.length],
+    };
+  });
+  renderSellers(sellersRender);
+
+  // Produtos — agrupa por nome
+  const prodMap = {};
+  pedidos.forEach(p => {
+    const nome = p['Produto'] || 'Outros';
+    if (!prodMap[nome]) prodMap[nome] = {name:nome, units:0, rev:0};
+    prodMap[nome].units += parseFloat(p['Qtd'])||1;
+    prodMap[nome].rev   += parseFloat(p['Valor Total (R$)'])||0;
+  });
+  const prodsArr = Object.values(prodMap).sort((a,b)=>b.rev-a.rev).slice(0,6).map((p,i)=>({...p,rank:i+1}));
+  renderProducts(prodsArr);
+
+  // Tabela PayAfter — pedidos a pagar / atrasados
+  const paRows = pedidos
+    .filter(p => ['a pagar','atrasado','hoje'].includes((p['Status Pagamento']||'').toString().toLowerCase()))
+    .slice(0,8)
+    .map(p => {
+      const st = (p['Status Pagamento']||'').toString();
+      const cls = st.toLowerCase()==='atrasado'?'st-late': st.toLowerCase()==='hoje'?'st-today':'st-sched';
+      const venc = p['Data Vencimento'] ? new Date(p['Data Vencimento']).toLocaleDateString('pt-BR') : '—';
+      return {cli:p['Cliente']||'—', prod:p['Produto']||'—', val:fmt(p['Valor Total (R$)']||0), venc, st, cls};
+    });
+  renderPayafter(paRows);
+
+  // Gráfico — agrupa por mês
+  const byMonth = {};
+  pedidos.forEach(p => {
+    const d = new Date(p['Data']);
+    if (isNaN(d)) return;
+    const k = d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'});
+    if (!byMonth[k]) byMonth[k] = {agend:0, recv:0};
+    byMonth[k].agend += parseFloat(p['Valor Total (R$)'])||0;
+    if ((p['Status Pagamento']||'').toString().toLowerCase()==='pago')
+      byMonth[k].recv += parseFloat(p['Valor Total (R$)'])||0;
+  });
+  const months = Object.keys(byMonth);
+  renderChart(months, months.map(m=>byMonth[m].agend), months.map(m=>byMonth[m].recv));
+}
+
+// ── helpers de renderização ───────────────────────────────────────────────
+function setKPIs(d) {
+  document.getElementById('k-agend').textContent   = fmt(d.agend);
+  document.getElementById('k-agend-n').textContent = d.agendN;
+  document.getElementById('k-recv').textContent    = fmt(d.recv);
+  document.getElementById('k-recv-p').textContent  = (d.recvP*100).toFixed(1)+'%';
+  document.getElementById('k-traf').textContent    = fmt(d.traf);
+  document.getElementById('k-roi').textContent     = d.roi.toFixed(1)+'x';
+  document.getElementById('k-leads').textContent   = Math.round(d.leads);
+  document.getElementById('k-cpl').textContent     = 'R$ '+d.cpl.toFixed(2);
+  document.getElementById('k-inadi').textContent   = (d.inadi*100).toFixed(1)+'%';
+  document.getElementById('k-inadi-v').textContent = fmt(d.inadiV);
+}
+
+function renderFunnel(items) {
+  const max = items[0].count || 1;
+  document.getElementById('funnel').innerHTML = items.map(f => `
+    <div class="funnel-row">
+      <div class="funnel-label">${f.label}</div>
+      <div class="funnel-bar-outer">
+        <div class="funnel-bar-inner" style="width:${Math.max(f.pct===100?97:f.pct*14,4)}%;background:${f.color}">
+          ${f.count} <span style="opacity:.7;font-size:10px;margin-left:6px">${f.pct}%</span>
+        </div>
+      </div>
+      <div class="funnel-count">${f.count}</div>
+    </div>`).join('');
+}
+
+function renderPills(items) {
+  document.getElementById('pills').innerHTML = items.map(p => `
+    <div class="pill" style="border-color:${p.border}">
+      <div class="pill-label" style="color:${p.color}">${p.label}</div>
+      <div class="pill-val" style="color:${p.color}">${p.val}</div>
+      <div class="pill-pct" style="color:${p.color}">${p.pct}</div>
+    </div>`).join('');
+}
+
+function renderSellers(sellers) {
+  document.getElementById('sellers').innerHTML = sellers.map(s => {
+    const p = Math.round((s.sales/s.meta)*100);
+    return `<div class="seller-item">
+      <div class="avatar" style="background:${s.bg};color:${s.color}">${s.init}</div>
+      <div class="seller-body">
+        <div class="seller-name">${s.name}</div>
+        <div class="seller-meta">${s.orders} pedidos · meta ${fmt(s.meta)} · comissão ${fmt(s.comm)}</div>
+        <div class="seller-bar-wrap"><div class="seller-bar-fill" style="width:${Math.min(p,100)}%;background:${s.color}"></div></div>
+      </div>
+      <div class="seller-right">
+        <div class="seller-val">${fmt(s.sales)}</div>
+        <div class="seller-pct" style="color:${p>=70?s.color:'#ff8c00'}">${p}% da meta</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderProducts(prods) {
+  const maxRev = Math.max(...prods.map(p=>p.rev), 1);
+  const rankColors = ['#ffcd00','#b0b8cc','#cd7f32','#4a6a9a','#4a6a9a','#4a6a9a'];
+  document.getElementById('products').innerHTML = prods.map(p => `
+    <div class="prod-item">
+      <div class="prod-rank" style="background:rgba(255,255,255,.06);color:${rankColors[p.rank-1]}">${p.rank}</div>
+      <div class="prod-body">
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-meta">${Math.round(p.units)} unid · R$ ${(p.rev/Math.max(p.units,1)).toFixed(0)}/un</div>
+        <div class="prod-bar-wrap"><div class="prod-bar-fill" style="width:${Math.round(p.rev/maxRev*100)}%"></div></div>
+      </div>
+      <div class="prod-right">
+        <div class="prod-val">${fmt(p.rev)}</div>
+        <div class="prod-units">${Math.round(p.units)} unidades</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderPayafter(rows) {
+  document.getElementById('pa-body').innerHTML = rows.map(r => `
+    <tr>
+      <td style="font-weight:600;color:#d0e0ff">${r.cli}</td>
+      <td>${r.prod}</td>
+      <td style="color:#fff;font-weight:600">${r.val}</td>
+      <td>${r.venc}</td>
+      <td><span class="stag ${r.cls}">${r.st}</span></td>
+    </tr>`).join('');
+}
+
+function renderChart(labels, agend, recv) {
+  if (chartInst) chartInst.destroy();
+  chartInst = new Chart(document.getElementById('chartMain'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {label:'Agendado', data:agend, backgroundColor:'rgba(29,106,255,.45)', borderColor:'#1d6aff', borderWidth:1, borderRadius:4},
+        {label:'Recebido',  data:recv,  backgroundColor:'rgba(0,200,150,.45)', borderColor:'#00c896', borderWidth:1, borderRadius:4},
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#4a6a9a',font:{size:10}}},
+        y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#4a6a9a',font:{size:10},callback:v=>'R$'+(v/1000).toFixed(0)+'k'}}
+      }
+    }
+  });
+}
+
+function setPeriod(p, el) {
+  currentPeriod = p;
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  // com dados reais, re-filtra por período
+  if (allData) renderAll();
+}
+
+// ── iniciar ───────────────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
